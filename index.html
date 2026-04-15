@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="DIMAJU Fashion Studio — Moda contemporánea colombiana">
+<title>DIMAJU — Fashion Studio</title>
+
+<!-- Firebase SDK -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+  import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
+
+  // ════════════════════════════════════════
+  // 🔥 PEGA AQUÍ TU CONFIG DE FIREBASE
+  // ════════════════════════════════════════
+  // ════════════════════════════════════════
+const firebaseConfig = {
+  apiKey: "AIzaSyDZ1VapTF1wO_p5RLg8_oDIYgKWo1dZjOY",
+  authDomain: "dimajuofi.firebaseapp.com",
+  projectId: "dimajuofi",
+  storageBucket: "dimajuofi.firebasestorage.app",
+  messagingSenderId: "598092207403",
+  appId: "1:598092207403:web:7b0e595e61271ef322e16e"
+};
+  const app = initializeApp(firebaseConfig);
+  const db  = getFirestore(app);
+  const storage = getStorage(app);
+
+  // Expose to window so non-module JS can use them
+  window._db = db;
+  window._storage = storage;
+  window._firestore = { doc, setDoc, getDoc, onSnapshot };
+  window._storageAPI = { ref, uploadBytes, getDownloadURL, deleteObject };
+  window._firebaseReady = true;
+  window.dispatchEvent(new Event('firebaseReady'));
+</script>
+
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Montserrat:wght@100;200;300;400;500;600&display=swap" rel="stylesheet">
+
+<style>
+/* ══════════════════════════════════════
+   ROOT & RESET
+══════════════════════════════════════ */
+:root {
+  --black:      #0A0A0A;
+  --dark:       #111111;
+  --gray:       #1C1C1C;
+  --gray-mid:   #3A3A3A;
+  --gray-text:  #888888;
+  --white:      #F5F2EE;
+  --gold:       #C9A84C;
+  --gold-light: #E8CB7A;
+  --gold-dark:  #8B6914;
+  --transition: 0.4s cubic-bezier(0.25,0.46,0.45,0.94);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{background:var(--black);color:var(--white);font-family:'Montserrat',sans-serif;font-weight:300;font-size:14px;line-height:1.6;overflow-x:hidden;}
+*{cursor:none!important;}
+::-webkit-scrollbar{width:3px;}
+::-webkit-scrollbar-track{background:var(--black);}
+::-webkit-scrollbar-thumb{background:var(--gold-dark);}
+::selection{background:var(--gold);color:var(--black);}
+
+/* Grain */
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");pointer-events:none;z-index:9999;opacity:0.35;}
+
+/* Cursor */
+.cursor{width:8px;height:8px;background:var(--gold);border-radius:50%;position:fixed;pointer-events:none;z-index:99999;transition:transform .15s ease,width .3s,height .3s;transform:translate(-50%,-50%);}
+.cursor-ring{width:32px;height:32px;border:1px solid var(--gold);border-radius:50%;position:fixed;pointer-events:none;z-index:99998;transition:left .08s linear,top .08s linear,width .3s,height .3s,opacity .3s;transform:translate(-50%,-50%);opacity:.5;}
+.cursor.hov{width:16px;height:16px;}
+.cursor-ring.hov{width:48px;height:48px;opacity:.25;}
+
+/* ══ LOADER ══ */
+#loader{position:fixed;inset:0;background:var(--black);z-index:100000;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:32px;transition:opacity .8s ease,visibility .8s ease;}
+#loader.hide{opacity:0;visibility:hidden;}
+.loader-logo{font-family:'Montserrat',sans-serif;font-weight:200;font-size:48px;letter-spacing:20px;color:var(--white);animation:fadeUp 1s ease forwards;}
+.loader-bar{width:200px;height:1px;background:var(--gray-mid);position:relative;overflow:hidden;}
+.loader-bar::after{content:'';position:absolute;left:-100%;top:0;width:100%;height:100%;background:var(--gold);animation:loadBar 1.8s ease forwards;}
+@keyframes loadBar{to{left:0;}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+@keyframes slideUp{from{opacity:0;transform:translateY(24px);}to{opacity:1;transform:translateY(0);}}
+
+/* Firebase config banner */
+#configBanner{display:none;position:fixed;top:0;left:0;right:0;z-index:99000;background:linear-gradient(90deg,#b45309,#92400e);padding:12px 24px;text-align:center;font-size:11px;letter-spacing:2px;color:#fef3c7;}
+#configBanner.show{display:block;}
+
+/* Cloud sync indicator */
+#syncIndicator{position:fixed;bottom:80px;left:24px;z-index:8000;font-size:8px;letter-spacing:3px;text-transform:uppercase;color:var(--gold);opacity:0;transition:opacity .5s ease;background:rgba(10,10,10,.8);border:1px solid rgba(201,168,76,.2);padding:8px 14px;backdrop-filter:blur(8px);}
+#syncIndicator.show{opacity:1;}
+
+/* ══ NAV ══ */
+nav{position:fixed;top:0;left:0;right:0;z-index:1000;display:flex;align-items:center;justify-content:space-between;padding:24px 60px;transition:background .4s,padding .4s;}
+nav.scrolled{background:rgba(10,10,10,.96);backdrop-filter:blur(12px);padding:16px 60px;border-bottom:1px solid rgba(201,168,76,.1);}
+.nav-logo{font-family:'Montserrat',sans-serif;font-weight:200;font-size:22px;letter-spacing:10px;color:var(--white);text-decoration:none;}
+.nav-links{display:flex;gap:40px;align-items:center;}
+.nav-links a{font-size:9px;font-weight:400;letter-spacing:4px;text-transform:uppercase;color:var(--gray-text);text-decoration:none;transition:color var(--transition);position:relative;}
+.nav-links a::after{content:'';position:absolute;bottom:-4px;left:0;width:0;height:1px;background:var(--gold);transition:width var(--transition);}
+.nav-links a:hover{color:var(--white);}
+.nav-links a:hover::after{width:100%;}
+.nav-cta{font-size:8px!important;font-weight:500!important;letter-spacing:4px!important;color:var(--gold)!important;border:1px solid rgba(201,168,76,.3)!important;padding:8px 20px!important;transition:all var(--transition)!important;}
+.nav-cta:hover{background:var(--gold)!important;color:var(--black)!important;}
+.nav-cta::after{display:none!important;}
+
+/* ══ HERO ══ */
+.hero{min-height:100vh;display:flex;align-items:center;position:relative;overflow:hidden;padding:120px 60px 80px;}
+.hero-bg{position:absolute;inset:0;background:radial-gradient(ellipse 80% 60% at 70% 50%,rgba(201,168,76,.04),transparent 60%),linear-gradient(135deg,#0A0A0A,#111 50%,#0A0A0A);}
+.hero-lines{position:absolute;inset:0;overflow:hidden;pointer-events:none;}
+.hero-lines svg{position:absolute;inset:0;width:100%;height:100%;}
+.hero-content{position:relative;z-index:2;max-width:760px;}
+.hero-label{font-size:8px;font-weight:400;letter-spacing:6px;text-transform:uppercase;color:var(--gold);margin-bottom:32px;display:flex;align-items:center;gap:16px;opacity:0;animation:slideUp .8s ease 2s forwards;}
+.hero-label::before{content:'';width:40px;height:1px;background:var(--gold);}
+.hero-title{font-family:'Cormorant Garamond',serif;font-weight:300;font-size:clamp(52px,8vw,96px);line-height:.9;color:var(--white);margin-bottom:40px;opacity:0;animation:slideUp .8s ease 2.2s forwards;}
+.hero-title em{font-style:italic;color:var(--gold);display:block;}
+.hero-subtitle{font-size:11px;font-weight:300;letter-spacing:3px;color:var(--gray-text);max-width:400px;line-height:2;margin-bottom:56px;opacity:0;animation:slideUp .8s ease 2.4s forwards;}
+.hero-actions{display:flex;gap:20px;align-items:center;opacity:0;animation:slideUp .8s ease 2.6s forwards;}
+.btn-primary{font-size:8px;font-weight:500;letter-spacing:4px;text-transform:uppercase;color:var(--black);background:var(--gold);padding:16px 40px;text-decoration:none;transition:all var(--transition);position:relative;overflow:hidden;}
+.btn-primary::before{content:'';position:absolute;inset:0;background:var(--gold-light);transform:translateX(-100%);transition:transform var(--transition);}
+.btn-primary:hover::before{transform:translateX(0);}
+.btn-primary span{position:relative;z-index:1;}
+.btn-ghost{font-size:8px;font-weight:400;letter-spacing:4px;text-transform:uppercase;color:var(--gray-text);text-decoration:none;display:flex;align-items:center;gap:12px;transition:color var(--transition);}
+.btn-ghost::after{content:'→';transition:transform var(--transition);}
+.btn-ghost:hover{color:var(--white);}
+.btn-ghost:hover::after{transform:translateX(6px);}
+.hero-deco{position:absolute;right:60px;top:50%;transform:translateY(-50%);opacity:0;animation:fadeUp 1.2s ease 2.8s forwards;}
+
+/* ══ MARQUEE ══ */
+.marquee-strip{border-top:1px solid rgba(201,168,76,.2);border-bottom:1px solid rgba(201,168,76,.2);background:rgba(201,168,76,.04);padding:16px 0;overflow:hidden;white-space:nowrap;}
+.marquee-inner{display:inline-flex;gap:60px;animation:marquee 20s linear infinite;}
+.marquee-item{font-size:9px;font-weight:400;letter-spacing:5px;text-transform:uppercase;color:var(--gold);display:flex;align-items:center;gap:60px;}
+.marquee-item::after{content:'◆';font-size:6px;}
+@keyframes marquee{to{transform:translateX(-50%);}}
+
+/* ══ SECTIONS ══ */
+section{padding:120px 60px;}
+.section-header{margin-bottom:80px;}
+.section-number{font-size:8px;font-weight:400;letter-spacing:5px;color:var(--gold);text-transform:uppercase;margin-bottom:24px;}
+.section-title{font-family:'Cormorant Garamond',serif;font-weight:300;font-size:clamp(36px,5vw,64px);line-height:1;color:var(--white);}
+.section-title em{font-style:italic;color:var(--gold);}
+.divider{width:60px;height:1px;background:var(--gold);margin:24px 0;}
+
+/* ══ ABOUT ══ */
+.about-grid{display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:center;}
+.about-text p{font-size:13px;font-weight:300;color:var(--gray-text);line-height:2;margin-bottom:24px;}
+.about-text p strong{color:var(--white);font-weight:400;}
+.about-stats{display:grid;grid-template-columns:1fr 1fr;gap:32px;margin-top:48px;}
+.stat-item{border-left:1px solid rgba(201,168,76,.3);padding-left:20px;}
+.stat-number{font-family:'Cormorant Garamond',serif;font-size:48px;font-weight:300;color:var(--gold);line-height:1;}
+.stat-label{font-size:8px;letter-spacing:3px;text-transform:uppercase;color:var(--gray-text);margin-top:4px;}
+.about-visual{position:relative;display:flex;align-items:center;justify-content:center;}
+
+/* ══ COLLECTION ══ */
+#coleccion{background:var(--dark);}
+.collection-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;}
+
+/* Product card with photo */
+.product-card{position:relative;overflow:hidden;aspect-ratio:3/4;background:var(--gray);display:flex;align-items:flex-end;}
+.product-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s ease;}
+.product-card:hover .product-img{transform:scale(1.04);}
+.product-placeholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:100px;color:rgba(201,168,76,.08);font-weight:300;transition:all .6s ease;}
+.product-card:hover .product-placeholder{color:rgba(201,168,76,.14);transform:scale(1.04);}
+.product-overlay{position:absolute;inset:0;background:linear-gradient(to top,rgba(10,10,10,.9) 0%,rgba(10,10,10,.2) 50%,transparent 100%);opacity:.7;transition:opacity var(--transition);}
+.product-card:hover .product-overlay{opacity:1;}
+.product-info{position:relative;z-index:2;padding:28px;width:100%;}
+.product-name{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:300;color:var(--white);margin-bottom:4px;}
+.product-cat{font-size:8px;letter-spacing:4px;color:var(--gold);text-transform:uppercase;}
+.product-price{font-size:13px;font-weight:300;color:var(--gold-light);margin-top:8px;}
+.product-badge{position:absolute;top:20px;right:20px;font-size:7px;letter-spacing:3px;color:var(--black);background:var(--gold);padding:4px 10px;text-transform:uppercase;font-weight:500;z-index:3;}
+
+/* ══ EDITORIAL ══ */
+.editorial-block{display:grid;grid-template-columns:1fr 1fr;min-height:600px;}
+.editorial-visual{background:var(--gray);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;}
+.editorial-content{padding:80px 60px;background:var(--gold);display:flex;flex-direction:column;justify-content:center;}
+.editorial-content .section-number{color:rgba(10,10,10,.5);}
+.editorial-content .section-title{color:var(--black);}
+.editorial-content .section-title em{color:rgba(10,10,10,.6);}
+.editorial-content .divider{background:rgba(10,10,10,.3);}
+.editorial-text{font-size:13px;font-weight:300;color:rgba(10,10,10,.7);line-height:2;margin-bottom:40px;}
+.btn-dark{font-size:8px;font-weight:500;letter-spacing:4px;text-transform:uppercase;color:var(--white);background:var(--black);padding:16px 40px;text-decoration:none;display:inline-block;transition:all var(--transition);align-self:flex-start;}
+.btn-dark:hover{background:var(--gray);}
+
+/* ══ CONTACT ══ */
+#contacto{background:var(--dark);}
+.contact-grid{display:grid;grid-template-columns:1fr 1fr;gap:80px;}
+.contact-info{display:flex;flex-direction:column;gap:40px;}
+.contact-label{font-size:8px;letter-spacing:4px;text-transform:uppercase;color:var(--gold);margin-bottom:8px;}
+.contact-value{font-size:14px;font-weight:300;color:var(--gray-text);}
+.contact-form{display:flex;flex-direction:column;gap:20px;}
+.form-group{display:flex;flex-direction:column;gap:8px;}
+.form-label{font-size:8px;letter-spacing:3px;text-transform:uppercase;color:var(--gray-text);}
+.form-input,.form-textarea{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);color:var(--white);font-family:'Montserrat',sans-serif;font-size:13px;font-weight:300;padding:14px 18px;outline:none;transition:border-color var(--transition);width:100%;}
+.form-input:focus,.form-textarea:focus{border-color:rgba(201,168,76,.5);}
+.form-textarea{resize:vertical;min-height:120px;}
+.form-submit{font-size:8px;font-weight:500;letter-spacing:4px;text-transform:uppercase;color:var(--black);background:var(--gold);border:none;padding:16px 40px;align-self:flex-start;transition:all var(--transition);}
+.form-submit:hover{background:var(--gold-light);}
+
+/* ══ FOOTER ══ */
+footer{border-top:1px solid rgba(201,168,76,.15);padding:60px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:40px;}
+.footer-logo{font-family:'Montserrat',sans-serif;font-weight:200;font-size:28px;letter-spacing:10px;color:var(--white);}
+.footer-logo span{display:block;font-size:7px;letter-spacing:6px;color:var(--gold);margin-top:4px;}
+.footer-links{display:flex;gap:32px;}
+.footer-links a{font-size:8px;letter-spacing:3px;text-transform:uppercase;color:var(--gray-text);text-decoration:none;transition:color var(--transition);}
+.footer-links a:hover{color:var(--gold);}
+.footer-copy{font-size:8px;letter-spacing:2px;color:#333;text-align:right;}
+
+/* ══ ADMIN TRIGGER ══ */
+.admin-trigger{position:fixed;bottom:24px;right:24px;z-index:9000;background:rgba(10,10,10,.8);border:1px solid rgba(201,168,76,.2);width:48px;height:48px;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px);transition:all var(--transition);opacity:.3;}
+.admin-trigger:hover{opacity:1;border-color:var(--gold);}
+.admin-trigger svg{width:18px;height:18px;fill:var(--gold);}
+
+/* ══ MODAL ══ */
+.modal-overlay{position:fixed;inset:0;background:rgba(10,10,10,.95);z-index:9100;display:none;align-items:center;justify-content:center;backdrop-filter:blur(8px);}
+.modal-overlay.open{display:flex;}
+.modal-box{background:var(--dark);border:1px solid rgba(201,168,76,.2);width:100%;max-width:440px;padding:56px;position:relative;animation:fadeUp .3s ease;}
+.modal-title{font-family:'Cormorant Garamond',serif;font-size:32px;font-weight:300;color:var(--white);margin-bottom:8px;}
+.modal-sub{font-size:8px;letter-spacing:4px;color:var(--gold);text-transform:uppercase;margin-bottom:40px;}
+.modal-close{position:absolute;top:20px;right:20px;background:none;border:none;color:var(--gray-text);font-size:18px;line-height:1;}
+.modal-close:hover{color:var(--white);}
+.modal-error{font-size:10px;letter-spacing:2px;color:#e05050;display:none;margin-top:12px;}
+.modal-error.show{display:block;}
+.lockout-msg{font-size:10px;letter-spacing:1px;color:#e05050;text-align:center;padding:16px;border:1px solid rgba(224,80,80,.2);display:none;}
+.lockout-msg.show{display:block;}
+
+/* ══ ADMIN PANEL ══ */
+.admin-panel{position:fixed;inset:0;z-index:9200;background:var(--black);display:none;flex-direction:column;overflow-y:auto;}
+.admin-panel.open{display:flex;}
+.admin-topbar{background:var(--dark);border-bottom:1px solid rgba(201,168,76,.15);padding:20px 40px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;}
+.admin-brand{font-family:'Montserrat',sans-serif;font-weight:200;font-size:16px;letter-spacing:8px;color:var(--white);}
+.admin-brand small{display:block;font-size:8px;letter-spacing:4px;color:var(--gold);margin-top:2px;}
+.admin-actions{display:flex;gap:12px;align-items:center;}
+.cloud-status{font-size:8px;letter-spacing:3px;color:var(--gray-text);display:flex;align-items:center;gap:6px;}
+.cloud-dot{width:7px;height:7px;border-radius:50%;background:#555;}
+.cloud-dot.ok{background:#4ade80;}
+.cloud-dot.err{background:#f87171;}
+.cloud-dot.loading{background:var(--gold);animation:pulse 1s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+.admin-btn{font-size:8px;font-weight:500;letter-spacing:3px;text-transform:uppercase;padding:10px 24px;border:none;transition:all var(--transition);}
+.admin-btn.save{background:var(--gold);color:var(--black);}
+.admin-btn.save:hover{background:var(--gold-light);}
+.admin-btn.logout{background:transparent;color:var(--gray-text);border:1px solid rgba(255,255,255,.1);}
+.admin-btn.logout:hover{color:var(--white);}
+
+.admin-body{display:grid;grid-template-columns:220px 1fr;flex:1;}
+.admin-sidebar{background:var(--dark);border-right:1px solid rgba(201,168,76,.08);padding:32px 0;}
+.sidebar-section{font-size:7px;letter-spacing:4px;text-transform:uppercase;color:#333;padding:8px 24px 16px;margin-top:16px;}
+.sidebar-item{font-size:11px;font-weight:300;letter-spacing:2px;color:var(--gray-text);padding:12px 24px;display:flex;align-items:center;gap:10px;transition:all var(--transition);border-left:2px solid transparent;}
+.sidebar-item.active,.sidebar-item:hover{color:var(--white);background:rgba(201,168,76,.04);border-left-color:var(--gold);}
+.sidebar-item svg{width:14px;height:14px;fill:currentColor;opacity:.6;}
+.admin-content{padding:48px;overflow-y:auto;}
+.admin-tab{display:none;}
+.admin-tab.active{display:block;}
+.admin-section-title{font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:300;color:var(--white);margin-bottom:8px;}
+.admin-section-sub{font-size:8px;letter-spacing:3px;color:var(--gold);text-transform:uppercase;margin-bottom:40px;}
+.admin-field-group{display:flex;flex-direction:column;gap:8px;margin-bottom:28px;}
+.admin-label{font-size:8px;letter-spacing:3px;text-transform:uppercase;color:var(--gray-text);}
+.admin-input,.admin-textarea{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);color:var(--white);font-family:'Montserrat',sans-serif;font-size:13px;font-weight:300;padding:12px 16px;outline:none;width:100%;transition:border-color var(--transition);}
+.admin-input:focus,.admin-textarea:focus{border-color:rgba(201,168,76,.4);}
+.admin-textarea{resize:vertical;min-height:100px;}
+.admin-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:24px;}
+.admin-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;}
+
+/* Product editor cards */
+.product-editor-card{background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.06);padding:24px;margin-bottom:16px;position:relative;}
+.product-editor-card .card-num{font-size:8px;letter-spacing:3px;color:var(--gold);margin-bottom:16px;}
+.delete-card{position:absolute;top:16px;right:16px;background:none;border:none;color:#555;font-size:16px;}
+.delete-card:hover{color:#e05050;}
+.add-product-btn{width:100%;padding:16px;background:none;border:1px dashed rgba(201,168,76,.2);color:var(--gold);font-size:8px;letter-spacing:4px;text-transform:uppercase;transition:all var(--transition);margin-top:8px;}
+.add-product-btn:hover{border-style:solid;background:rgba(201,168,76,.04);}
+
+/* Image upload area */
+.img-upload-area{border:1px dashed rgba(201,168,76,.3);padding:0;position:relative;overflow:hidden;aspect-ratio:3/4;background:rgba(255,255,255,.02);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;transition:all var(--transition);}
+.img-upload-area:hover{border-color:var(--gold);background:rgba(201,168,76,.04);}
+.img-upload-area.has-img{border-style:solid;border-color:rgba(201,168,76,.5);}
+.img-upload-area img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+.img-upload-overlay{position:absolute;inset:0;background:rgba(10,10,10,.7);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;opacity:0;transition:opacity .3s;}
+.img-upload-area:hover .img-upload-overlay{opacity:1;}
+.img-upload-area input[type=file]{position:absolute;inset:0;opacity:0;width:100%;height:100%;}
+.img-upload-label{font-size:8px;letter-spacing:3px;text-transform:uppercase;color:var(--gold);pointer-events:none;}
+.img-upload-icon{font-size:20px;color:var(--gold);opacity:.6;pointer-events:none;}
+.img-upload-hint{font-size:8px;letter-spacing:1px;color:var(--gray-text);pointer-events:none;}
+.img-remove-btn{position:absolute;top:8px;right:8px;background:rgba(10,10,10,.8);border:1px solid rgba(255,255,255,.1);color:var(--white);width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:12px;z-index:5;opacity:0;transition:opacity .3s;}
+.img-upload-area:hover .img-remove-btn{opacity:1;}
+.img-remove-btn:hover{background:#e05050;border-color:#e05050;}
+.upload-progress{position:absolute;bottom:0;left:0;height:2px;background:var(--gold);width:0;transition:width .3s ease;}
+
+/* Toggles */
+.admin-toggle-row{display:flex;align-items:center;justify-content:space-between;padding:16px 0;border-bottom:1px solid rgba(255,255,255,.04);}
+.toggle-label{font-size:11px;font-weight:300;color:var(--white);}
+.toggle-desc{font-size:9px;color:var(--gray-text);margin-top:2px;}
+.toggle-switch{width:44px;height:24px;background:var(--gray-mid);border-radius:12px;position:relative;flex-shrink:0;transition:background .3s;}
+.toggle-switch.on{background:var(--gold);}
+.toggle-switch::after{content:'';position:absolute;width:18px;height:18px;background:var(--white);border-radius:50%;top:3px;left:3px;transition:transform .3s;}
+.toggle-switch.on::after{transform:translateX(20px);}
+
+/* Password tab */
+.pw-info-box{background:rgba(201,168,76,.06);border:1px solid rgba(201,168,76,.15);padding:20px;margin-bottom:32px;}
+.pw-info-box p{font-size:11px;color:var(--gray-text);line-height:1.8;}
+
+/* Toast */
+.save-toast{position:fixed;bottom:80px;right:24px;background:var(--gold);color:var(--black);font-size:8px;letter-spacing:3px;text-transform:uppercase;font-weight:500;padding:12px 24px;transform:translateY(20px);opacity:0;transition:all .3s;z-index:9999;pointer-events:none;}
+.save-toast.show{transform:translateY(0);opacity:1;}
+
+/* Responsive */
+@media(max-width:900px){
+  nav{padding:20px 24px;}nav.scrolled{padding:14px 24px;}
+  .nav-links{display:none;}
+  .hero{padding:100px 24px 60px;}
+  .hero-deco{display:none;}
+  section{padding:80px 24px;}
+  .about-grid,.contact-grid{grid-template-columns:1fr;}
+  .collection-grid{grid-template-columns:1fr 1fr;}
+  .editorial-block{grid-template-columns:1fr;}
+  footer{grid-template-columns:1fr;text-align:center;}
+  .footer-links{justify-content:center;}
+  .footer-copy{text-align:center;}
+  .admin-body{grid-template-columns:1fr;}
+  .admin-sidebar{display:none;}
+  .admin-content{padding:24px;}
+  .admin-grid-2,.admin-grid-3{grid-template-columns:1fr;}
+  .modal-box{margin:24px;padding:40px 32px;}
+}
+</style>
+</head>
+<body>
+
+<!-- Firebase config missing banner -->
+<div id="configBanner">
+  ⚠️ &nbsp; CONFIGURA FIREBASE: Abre el archivo HTML y pega tus credenciales en la sección firebaseConfig &nbsp; — &nbsp; <a href="#" onclick="showTab('tab-help',document.querySelector('[onclick*=tab-help]'));openAdminPanel();return false;" style="color:#fef3c7;text-decoration:underline;">Ver guía</a>
+</div>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+<div id="loader"><div class="loader-logo">DIMAJU</div><div class="loader-bar"></div></div>
+<div class="save-toast" id="saveToast"></div>
+<div id="syncIndicator">● sincronizando...</div>
+
+<!-- ══ NAV ══ -->
+<nav id="navbar">
+  <a href="#inicio" class="nav-logo" id="navLogo">DIMAJU</a>
+  <div class="nav-links">
+    <a href="#nosotros">Nosotros</a>
+    <a href="#coleccion">Colección</a>
+    <a href="#editorial">Editorial</a>
+    <a href="#contacto">Contacto</a>
+    <a href="#contacto" class="nav-cta">Reservar</a>
+  </div>
+</nav>
+
+<!-- ══ HERO ══ -->
+<section class="hero" id="inicio">
+  <div class="hero-bg"></div>
+  <div class="hero-lines">
+    <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+      <line x1="0" y1="200" x2="1440" y2="200" stroke="rgba(201,168,76,.04)" stroke-width="1"/>
+      <line x1="0" y1="600" x2="1440" y2="600" stroke="rgba(201,168,76,.04)" stroke-width="1"/>
+      <line x1="900" y1="0" x2="900" y2="900" stroke="rgba(201,168,76,.04)" stroke-width="1"/>
+      <line x1="1200" y1="0" x2="600" y2="900" stroke="rgba(201,168,76,.03)" stroke-width="1"/>
+      <circle cx="1100" cy="450" r="280" fill="none" stroke="rgba(201,168,76,.03)" stroke-width="1"/>
+      <circle cx="1100" cy="450" r="180" fill="none" stroke="rgba(201,168,76,.04)" stroke-width=".5"/>
+    </svg>
+  </div>
+  <div class="hero-content">
+    <div class="hero-label" id="heroLabel">Nueva Colección 2025</div>
+    <h1 class="hero-title" id="heroTitle">Moda que<br><em id="heroTitleItalic">define quién eres</em></h1>
+    <p class="hero-subtitle" id="heroSubtitle">Prendas diseñadas con precisión, confeccionadas con materiales seleccionados y creadas para quienes definen su propio estilo.</p>
+    <div class="hero-actions">
+      <a href="#coleccion" class="btn-primary"><span id="heroCta1">Ver Colección</span></a>
+      <a href="#nosotros" class="btn-ghost" id="heroCta2">Conocer la marca</a>
+    </div>
+  </div>
+  <div class="hero-deco">
+    <svg viewBox="0 0 320 400" width="260" xmlns="http://www.w3.org/2000/svg">
+      <path d="M40 40 L40 360 L130 360 C218 360 280 310 280 200 C280 90 218 40 130 40 Z" fill="none" stroke="rgba(201,168,76,.15)" stroke-width="1"/>
+      <path d="M80 80 L80 320 L126 320 C196 320 240 270 240 200 C240 130 196 80 126 80 Z" fill="none" stroke="rgba(201,168,76,.08)" stroke-width="1"/>
+      <line x1="80" y1="80" x2="80" y2="320" stroke="rgba(201,168,76,.15)" stroke-width="1"/>
+    </svg>
+  </div>
+</section>
+
+<!-- ══ MARQUEE ══ -->
+<div class="marquee-strip">
+  <div class="marquee-inner" id="marqueeInner">
+    <span class="marquee-item">Moda Colombiana</span><span class="marquee-item">Fashion Studio</span>
+    <span class="marquee-item">Nueva Colección</span><span class="marquee-item">Diseño Exclusivo</span>
+    <span class="marquee-item">Hecho en Colombia</span><span class="marquee-item">DIMAJU 2025</span>
+    <span class="marquee-item">Moda Colombiana</span><span class="marquee-item">Fashion Studio</span>
+    <span class="marquee-item">Nueva Colección</span><span class="marquee-item">Diseño Exclusivo</span>
+    <span class="marquee-item">Hecho en Colombia</span><span class="marquee-item">DIMAJU 2025</span>
+  </div>
+</div>
+
+<!-- ══ NOSOTROS ══ -->
+<section id="nosotros">
+  <div class="about-grid">
+    <div>
+      <div class="section-header">
+        <div class="section-number">01 — Nosotros</div>
+        <h2 class="section-title" id="aboutTitle">Una marca<br><em>con identidad</em></h2>
+        <div class="divider"></div>
+      </div>
+      <div class="about-text">
+        <p id="aboutP1"><strong>DIMAJU</strong> nació de la convicción de que la moda colombiana merece un lugar propio en el escenario global. Cada pieza que creamos es el resultado de un proceso riguroso de diseño, selección de materiales y confección artesanal.</p>
+        <p id="aboutP2">Nuestro estudio trabaja con un enfoque editorial: cada colección cuenta una historia, cada prenda es un capítulo. Creamos moda para personas que entienden que vestirse bien es una forma de comunicación.</p>
+      </div>
+      <div class="about-stats">
+        <div class="stat-item"><div class="stat-number" id="stat1N">100%</div><div class="stat-label" id="stat1L">Diseño propio</div></div>
+        <div class="stat-item"><div class="stat-number" id="stat2N">2025</div><div class="stat-label" id="stat2L">Fundada</div></div>
+        <div class="stat-item"><div class="stat-number" id="stat3N">Col.</div><div class="stat-label" id="stat3L">Hecho en Colombia</div></div>
+        <div class="stat-item"><div class="stat-number" id="stat4N">∞</div><div class="stat-label" id="stat4L">Estilo propio</div></div>
+      </div>
+    </div>
+    <div class="about-visual">
+      <svg viewBox="0 0 400 480" width="340" xmlns="http://www.w3.org/2000/svg">
+        <rect x="20" y="20" width="360" height="440" fill="none" stroke="rgba(201,168,76,.12)" stroke-width="1"/>
+        <rect x="36" y="36" width="328" height="408" fill="rgba(201,168,76,.02)"/>
+        <path d="M80 100 L80 380 L160 380 C248 380 300 330 300 240 C300 150 248 100 160 100 Z" fill="none" stroke="rgba(201,168,76,.3)" stroke-width="1.5"/>
+        <line x1="112" y1="132" x2="112" y2="348" stroke="rgba(201,168,76,.3)" stroke-width="1.5"/>
+        <line x1="20" y1="40" x2="20" y2="20" stroke="rgba(201,168,76,.5)" stroke-width="2"/>
+        <line x1="20" y1="20" x2="40" y2="20" stroke="rgba(201,168,76,.5)" stroke-width="2"/>
+        <line x1="360" y1="20" x2="380" y2="20" stroke="rgba(201,168,76,.5)" stroke-width="2"/>
+        <line x1="380" y1="20" x2="380" y2="40" stroke="rgba(201,168,76,.5)" stroke-width="2"/>
+        <line x1="20" y1="460" x2="20" y2="440" stroke="rgba(201,168,76,.5)" stroke-width="2"/>
+        <line x1="20" y1="460" x2="40" y2="460" stroke="rgba(201,168,76,.5)" stroke-width="2"/>
+        <line x1="360" y1="460" x2="380" y2="460" stroke="rgba(201,168,76,.5)" stroke-width="2"/>
+        <line x1="380" y1="440" x2="380" y2="460" stroke="rgba(201,168,76,.5)" stroke-width="2"/>
+        <text x="200" y="430" font-family="'Montserrat',sans-serif" font-size="8" letter-spacing="6" fill="rgba(201,168,76,.5)" text-anchor="middle">FASHION STUDIO · COLOMBIA</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- ══ COLECCIÓN ══ -->
+<section id="coleccion">
+  <div class="section-header" style="text-align:center;">
+    <div class="section-number">02 — Colección</div>
+    <h2 class="section-title" id="colTitle">Piezas <em id="colItalic">esenciales</em></h2>
+    <div class="divider" style="margin:24px auto;"></div>
+    <p style="font-size:11px;color:var(--gray-text);letter-spacing:2px;" id="colSubtitle">Selección exclusiva · Temporada 2025</p>
+  </div>
+  <div class="collection-grid" id="collectionGrid"></div>
+</section>
+
+<!-- ══ EDITORIAL ══ -->
+<div class="editorial-block" id="editorial">
+  <div class="editorial-visual">
+    <svg viewBox="0 0 500 600" width="340" xmlns="http://www.w3.org/2000/svg">
+      <rect x="40" y="40" width="420" height="520" fill="none" stroke="rgba(201,168,76,.15)" stroke-width="1"/>
+      <path d="M100 120 L100 480 L190 480 C286 480 340 424 340 300 C340 176 286 120 190 120 Z" fill="none" stroke="rgba(201,168,76,.4)" stroke-width="2"/>
+      <line x1="134" y1="154" x2="134" y2="446" stroke="rgba(201,168,76,.4)" stroke-width="2"/>
+    </svg>
+  </div>
+  <div class="editorial-content">
+    <div class="section-number" id="editLabel">03 — Editorial</div>
+    <h2 class="section-title" id="editTitle">La moda como<br><em>declaración</em></h2>
+    <div class="divider"></div>
+    <p class="editorial-text" id="editText">En DIMAJU creemos que cada prenda es una declaración silenciosa. Nuestro proceso creativo parte de la observación del entorno colombiano — sus colores, texturas, ritmos — y los transforma en piezas que hablan por sí solas.</p>
+    <a href="#coleccion" class="btn-dark" id="editCta">Explorar colección</a>
+  </div>
+</div>
+
+<!-- ══ CONTACTO ══ -->
+<section id="contacto">
+  <div class="contact-grid">
+    <div>
+      <div class="section-header">
+        <div class="section-number">04 — Contacto</div>
+        <h2 class="section-title" id="contactTitle">Hablemos de <em>tu estilo</em></h2>
+        <div class="divider"></div>
+      </div>
+      <div class="contact-info">
+        <div class="contact-item"><div class="contact-label">Email</div><div class="contact-value" id="contactEmail">hola@dimaju.com</div></div>
+        <div class="contact-item"><div class="contact-label">Instagram</div><div class="contact-value" id="contactIG">@dimaju.studio</div></div>
+        <div class="contact-item"><div class="contact-label">Ubicación</div><div class="contact-value" id="contactCity">Colombia</div></div>
+        <div class="contact-item"><div class="contact-label">Horario</div><div class="contact-value" id="contactHours">Lun–Vie · 9am–6pm</div></div>
+      </div>
+    </div>
+    <div>
+      <form class="contact-form" onsubmit="handleContactForm(event)">
+        <div class="form-group"><label class="form-label">Nombre</label><input class="form-input" type="text" required></div>
+        <div class="form-group"><label class="form-label">Email</label><input class="form-input" type="email" required></div>
+        <div class="form-group"><label class="form-label">Mensaje</label><textarea class="form-textarea"></textarea></div>
+        <button type="submit" class="form-submit">Enviar mensaje</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- ══ FOOTER ══ -->
+<footer>
+  <div class="footer-logo">DIMAJU<span id="footerTagline">Fashion Studio</span></div>
+  <div class="footer-links">
+    <a href="#nosotros">Nosotros</a>
+    <a href="#coleccion">Colección</a>
+    <a href="#contacto">Contacto</a>
+  </div>
+  <div class="footer-copy" id="footerCopy">© 2025 DIMAJU. Todos los derechos reservados.</div>
+</footer>
+
+<!-- ══ ADMIN TRIGGER ══ -->
+<button class="admin-trigger" onclick="openLogin()" title="Admin">
+  <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+</button>
+
+<!-- ══ LOGIN MODAL ══ -->
+<div class="modal-overlay" id="loginModal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeLogin()">✕</button>
+    <div class="modal-title">Acceso</div>
+    <div class="modal-sub">Panel de administración · DIMAJU</div>
+    <div class="lockout-msg" id="lockoutMsg">Demasiados intentos. Espera <span id="lockoutTimer">30</span>s.</div>
+    <div class="admin-field-group">
+      <div class="admin-label">Contraseña</div>
+      <input class="admin-input" type="password" id="loginInput" autocomplete="off" onkeydown="if(event.key==='Enter')attemptLogin()">
+    </div>
+    <button class="admin-btn save" onclick="attemptLogin()" style="width:100%;padding:14px;">Ingresar</button>
+    <div class="modal-error" id="loginError">Contraseña incorrecta</div>
+  </div>
+</div>
+
+<!-- ══ ADMIN PANEL ══ -->
+<div class="admin-panel" id="adminPanel">
+  <div class="admin-topbar">
+    <div class="admin-brand">DIMAJU <small>Panel de Administración</small></div>
+    <div class="admin-actions">
+      <div class="cloud-status"><div class="cloud-dot" id="cloudDot"></div><span id="cloudStatus">Desconectado</span></div>
+      <button class="admin-btn save" onclick="saveAllChanges()">☁ Guardar en nube</button>
+      <button class="admin-btn logout" onclick="adminLogout()">Cerrar sesión</button>
+    </div>
+  </div>
+  <div class="admin-body">
+    <div class="admin-sidebar">
+      <div class="sidebar-section">Contenido</div>
+      <div class="sidebar-item active" onclick="showTab('tab-hero',this)">
+        <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>Hero / Inicio
+      </div>
+      <div class="sidebar-item" onclick="showTab('tab-about',this)">
+        <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>Nosotros
+      </div>
+      <div class="sidebar-item" onclick="showTab('tab-collection',this)">
+        <svg viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>Colección &amp; Fotos
+      </div>
+      <div class="sidebar-item" onclick="showTab('tab-editorial',this)">
+        <svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6z"/></svg>Editorial
+      </div>
+      <div class="sidebar-item" onclick="showTab('tab-contact',this)">
+        <svg viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>Contacto
+      </div>
+      <div class="sidebar-section">Config</div>
+      <div class="sidebar-item" onclick="showTab('tab-password',this)">
+        <svg viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>Contraseña
+      </div>
+      <div class="sidebar-item" onclick="showTab('tab-help',this)">
+        <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25z"/></svg>Guía Firebase
+      </div>
+    </div>
+
+    <div class="admin-content">
+
+      <!-- HERO -->
+      <div class="admin-tab active" id="tab-hero">
+        <div class="admin-section-title">Hero / Inicio</div>
+        <div class="admin-section-sub">Sección principal de la página</div>
+        <div class="admin-field-group"><div class="admin-label">Etiqueta superior</div><input class="admin-input" id="e-heroLabel"></div>
+        <div class="admin-grid-2">
+          <div class="admin-field-group"><div class="admin-label">Título línea 1</div><input class="admin-input" id="e-heroLine1"></div>
+          <div class="admin-field-group"><div class="admin-label">Título línea 2 (itálica dorada)</div><input class="admin-input" id="e-heroLine2"></div>
+        </div>
+        <div class="admin-field-group"><div class="admin-label">Subtítulo</div><textarea class="admin-textarea" id="e-heroSubtitle" rows="3"></textarea></div>
+        <div class="admin-grid-2">
+          <div class="admin-field-group"><div class="admin-label">Botón principal</div><input class="admin-input" id="e-heroCta1"></div>
+          <div class="admin-field-group"><div class="admin-label">Botón secundario</div><input class="admin-input" id="e-heroCta2"></div>
+        </div>
+        <div class="admin-field-group"><div class="admin-label">Marquee (separar ítems con ·)</div><input class="admin-input" id="e-marquee"></div>
+      </div>
+
+      <!-- ABOUT -->
+      <div class="admin-tab" id="tab-about">
+        <div class="admin-section-title">Nosotros</div>
+        <div class="admin-section-sub">Historia de la marca</div>
+        <div class="admin-grid-2">
+          <div class="admin-field-group"><div class="admin-label">Título</div><input class="admin-input" id="e-aboutTitle1"></div>
+          <div class="admin-field-group"><div class="admin-label">Título itálica</div><input class="admin-input" id="e-aboutTitle2"></div>
+        </div>
+        <div class="admin-field-group"><div class="admin-label">Párrafo 1</div><textarea class="admin-textarea" id="e-aboutP1"></textarea></div>
+        <div class="admin-field-group"><div class="admin-label">Párrafo 2</div><textarea class="admin-textarea" id="e-aboutP2"></textarea></div>
+        <div class="admin-section-sub" style="margin-top:32px;">Estadísticas</div>
+        <div class="admin-grid-2">
+          <div class="admin-field-group"><div class="admin-label">Stat 1 — Número</div><input class="admin-input" id="e-stat1N"></div>
+          <div class="admin-field-group"><div class="admin-label">Stat 1 — Etiqueta</div><input class="admin-input" id="e-stat1L"></div>
+          <div class="admin-field-group"><div class="admin-label">Stat 2 — Número</div><input class="admin-input" id="e-stat2N"></div>
+          <div class="admin-field-group"><div class="admin-label">Stat 2 — Etiqueta</div><input class="admin-input" id="e-stat2L"></div>
+          <div class="admin-field-group"><div class="admin-label">Stat 3 — Número</div><input class="admin-input" id="e-stat3N"></div>
+          <div class="admin-field-group"><div class="admin-label">Stat 3 — Etiqueta</div><input class="admin-input" id="e-stat3L"></div>
+          <div class="admin-field-group"><div class="admin-label">Stat 4 — Número</div><input class="admin-input" id="e-stat4N"></div>
+          <div class="admin-field-group"><div class="admin-label">Stat 4 — Etiqueta</div><input class="admin-input" id="e-stat4L"></div>
+        </div>
+      </div>
+
+      <!-- COLLECTION -->
+      <div class="admin-tab" id="tab-collection">
+        <div class="admin-section-title">Colección &amp; Fotos</div>
+        <div class="admin-section-sub">Sube fotos desde tu dispositivo · Se guardan en la nube</div>
+        <div class="admin-grid-2">
+          <div class="admin-field-group"><div class="admin-label">Título sección</div><input class="admin-input" id="e-colTitle"></div>
+          <div class="admin-field-group"><div class="admin-label">Título itálica</div><input class="admin-input" id="e-colItalic"></div>
+        </div>
+        <div class="admin-field-group"><div class="admin-label">Subtítulo</div><input class="admin-input" id="e-colSub"></div>
+        <div class="admin-section-sub" style="margin-top:32px;">Productos</div>
+        <div id="productsEditor"></div>
+        <button class="add-product-btn" onclick="addProduct()">+ Agregar producto</button>
+      </div>
+
+      <!-- EDITORIAL -->
+      <div class="admin-tab" id="tab-editorial">
+        <div class="admin-section-title">Editorial</div>
+        <div class="admin-section-sub">Bloque editorial</div>
+        <div class="admin-field-group"><div class="admin-label">Etiqueta</div><input class="admin-input" id="e-editLabel"></div>
+        <div class="admin-grid-2">
+          <div class="admin-field-group"><div class="admin-label">Título línea 1</div><input class="admin-input" id="e-editTitle1"></div>
+          <div class="admin-field-group"><div class="admin-label">Título itálica</div><input class="admin-input" id="e-editTitle2"></div>
+        </div>
+        <div class="admin-field-group"><div class="admin-label">Texto</div><textarea class="admin-textarea" id="e-editText" rows="5"></textarea></div>
+        <div class="admin-field-group"><div class="admin-label">Botón</div><input class="admin-input" id="e-editCta"></div>
+      </div>
+
+      <!-- CONTACT -->
+      <div class="admin-tab" id="tab-contact">
+        <div class="admin-section-title">Contacto</div>
+        <div class="admin-section-sub">Información de contacto</div>
+        <div class="admin-grid-2">
+          <div class="admin-field-group"><div class="admin-label">Título</div><input class="admin-input" id="e-contactTitle1"></div>
+          <div class="admin-field-group"><div class="admin-label">Título itálica</div><input class="admin-input" id="e-contactTitle2"></div>
+          <div class="admin-field-group"><div class="admin-label">Email</div><input class="admin-input" id="e-contactEmail" type="email"></div>
+          <div class="admin-field-group"><div class="admin-label">Instagram</div><input class="admin-input" id="e-contactIG"></div>
+          <div class="admin-field-group"><div class="admin-label">Ciudad / País</div><input class="admin-input" id="e-contactCity"></div>
+          <div class="admin-field-group"><div class="admin-label">Horario</div><input class="admin-input" id="e-contactHours"></div>
+        </div>
+        <div class="admin-field-group"><div class="admin-label">Tagline footer</div><input class="admin-input" id="e-footerTagline"></div>
+        <div class="admin-field-group"><div class="admin-label">Copyright footer</div><input class="admin-input" id="e-footerCopy"></div>
+      </div>
+
+      <!-- PASSWORD -->
+      <div class="admin-tab" id="tab-password">
+        <div class="admin-section-title">Cambiar Contraseña</div>
+        <div class="admin-section-sub">Seguridad del panel</div>
+        <div class="pw-info-box"><p>La contraseña inicial es <strong style="color:var(--gold)">Dimaju2025!</strong><br>Cámbiala ahora. Se guarda encriptada (SHA-256) en tu dispositivo.</p></div>
+        <div class="admin-field-group"><div class="admin-label">Contraseña actual</div><input class="admin-input" type="password" id="pwCurrent" autocomplete="off"></div>
+        <div class="admin-field-group"><div class="admin-label">Nueva contraseña (mín. 8 caracteres)</div><input class="admin-input" type="password" id="pwNew" autocomplete="new-password"></div>
+        <div class="admin-field-group"><div class="admin-label">Confirmar nueva</div><input class="admin-input" type="password" id="pwConfirm" autocomplete="new-password"></div>
+        <div id="pwError" style="font-size:10px;color:#e05050;display:none;margin-bottom:16px;"></div>
+        <button class="admin-btn save" onclick="changePassword()">Actualizar contraseña</button>
+      </div>
+
+      <!-- HELP / FIREBASE GUIDE -->
+      <div class="admin-tab" id="tab-help">
+        <div class="admin-section-title">Guía de Configuración Firebase</div>
+        <div class="admin-section-sub">Sigue estos pasos · 5 minutos · Gratis</div>
+
+        <div style="display:flex;flex-direction:column;gap:24px;">
+
+          <div style="background:rgba(201,168,76,.06);border:1px solid rgba(201,168,76,.2);padding:28px;">
+            <div style="font-size:9px;letter-spacing:4px;color:var(--gold);text-transform:uppercase;margin-bottom:16px;">Paso 1 — Crear cuenta Firebase</div>
+            <p style="font-size:13px;color:var(--gray-text);line-height:1.8;">Ve a <strong style="color:var(--white)">firebase.google.com</strong> e inicia sesión con tu cuenta de Google. Es completamente gratis para el uso que necesitas.</p>
+          </div>
+
+          <div style="background:rgba(201,168,76,.06);border:1px solid rgba(201,168,76,.2);padding:28px;">
+            <div style="font-size:9px;letter-spacing:4px;color:var(--gold);text-transform:uppercase;margin-bottom:16px;">Paso 2 — Crear proyecto</div>
+            <p style="font-size:13px;color:var(--gray-text);line-height:1.8;">Haz clic en <strong style="color:var(--white)">"Crear un proyecto"</strong> → ponle nombre (ej: <em>dimaju-web</em>) → continuar hasta el final.</p>
+          </div>
+
+          <div style="background:rgba(201,168,76,.06);border:1px solid rgba(201,168,76,.2);padding:28px;">
+            <div style="font-size:9px;letter-spacing:4px;color:var(--gold);text-transform:uppercase;margin-bottom:16px;">Paso 3 — Agregar app web</div>
+            <p style="font-size:13px;color:var(--gray-text);line-height:1.8;">En el proyecto → <strong style="color:var(--white)">Configuración del proyecto (ícono ⚙️)</strong> → desplázate abajo → haz clic en el ícono <strong style="color:var(--white)">&lt;/&gt;</strong> (Web) → regístrala → copia el objeto <code style="color:var(--gold);background:rgba(201,168,76,.1);padding:2px 6px;">firebaseConfig</code>.</p>
+          </div>
+
+          <div style="background:rgba(201,168,76,.06);border:1px solid rgba(201,168,76,.2);padding:28px;">
+            <div style="font-size:9px;letter-spacing:4px;color:var(--gold);text-transform:uppercase;margin-bottom:16px;">Paso 4 — Pegar config en el HTML</div>
+            <p style="font-size:13px;color:var(--gray-text);line-height:1.8;">Abre el archivo <strong style="color:var(--white)">dimaju-website-v2.html</strong> con el Bloc de Notas → busca el texto <code style="color:var(--gold);background:rgba(201,168,76,.1);padding:2px 6px;">TU_API_KEY</code> → reemplaza todo el objeto <code style="color:var(--gold)">firebaseConfig</code> con el que copiaste → guarda.</p>
+          </div>
+
+          <div style="background:rgba(201,168,76,.06);border:1px solid rgba(201,168,76,.2);padding:28px;">
+            <div style="font-size:9px;letter-spacing:4px;color:var(--gold);text-transform:uppercase;margin-bottom:16px;">Paso 5 — Activar Firestore</div>
+            <p style="font-size:13px;color:var(--gray-text);line-height:1.8;">En Firebase → menú izquierdo → <strong style="color:var(--white)">Firestore Database</strong> → Crear base de datos → elegir <strong style="color:var(--white)">"Iniciar en modo de prueba"</strong> → siguiente → listo.</p>
+          </div>
+
+          <div style="background:rgba(201,168,76,.06);border:1px solid rgba(201,168,76,.2);padding:28px;">
+            <div style="font-size:9px;letter-spacing:4px;color:var(--gold);text-transform:uppercase;margin-bottom:16px;">Paso 6 — Activar Storage (para fotos)</div>
+            <p style="font-size:13px;color:var(--gray-text);line-height:1.8;">En Firebase → menú izquierdo → <strong style="color:var(--white)">Storage</strong> → Comenzar → modo de prueba → siguiente → listo.</p>
+          </div>
+
+          <div style="background:rgba(201,168,76,.06);border:1px solid rgba(201,168,76,.2);padding:28px;">
+            <div style="font-size:9px;letter-spacing:4px;color:var(--gold);text-transform:uppercase;margin-bottom:16px;">Paso 7 — Subir el sitio</div>
+            <p style="font-size:13px;color:var(--gray-text);line-height:1.8;">Para que funcione desde cualquier dispositivo, sube el HTML a un hosting. La opción más fácil y gratis: <strong style="color:var(--white)">Netlify.com</strong> → arrastra el archivo → en segundos tienes una URL pública.</p>
+          </div>
+
+          <div style="background:rgba(47,133,90,.1);border:1px solid rgba(74,222,128,.2);padding:24px;">
+            <p style="font-size:12px;color:#4ade80;line-height:1.8;">✓ &nbsp;Una vez configurado, el punto verde en la barra superior confirma la conexión. Todos tus cambios y fotos quedarán en la nube de Google, accesibles desde cualquier celular o computador.</p>
+          </div>
+
+        </div>
+      </div>
+
+    </div><!-- /admin-content -->
+  </div><!-- /admin-body -->
+</div><!-- /admin-panel -->
+
+<!-- ══════════════════════════════════════
+     JAVASCRIPT
+══════════════════════════════════════ -->
+<script>
+/* ── SECURITY ── */
+(function(){
+  document.addEventListener('contextmenu',e=>{ if(!isAdminOpen()) e.preventDefault(); });
+  document.addEventListener('keydown',e=>{
+    if(isAdminOpen()) return;
+    if(e.key==='F12'){ e.preventDefault(); return; }
+    if(e.ctrlKey && e.shiftKey && ['I','J','C'].includes(e.key)){ e.preventDefault(); return; }
+    if(e.ctrlKey && ['u','s'].includes(e.key)){ e.preventDefault(); return; }
+  });
+  document.addEventListener('dragstart',e=>e.preventDefault());
+  document.addEventListener('selectstart',e=>{ if(!isAdminOpen()&&!e.target.closest('input,textarea')) e.preventDefault(); });
+  let devOpen=false;
+  setInterval(()=>{
+    if(!isAdminOpen()&&(window.outerWidth-window.innerWidth>160||window.outerHeight-window.innerHeight>160)){
+      if(!devOpen){ devOpen=true; document.body.style.display='none'; setTimeout(()=>{ document.body.style.display=''; devOpen=false; },3000); }
+    }
+  },1500);
+})();
+function isAdminOpen(){ return document.getElementById('adminPanel').classList.contains('open'); }
+
+/* ── HASH ── */
+async function hashPassword(pw){
+  const data=new TextEncoder().encode(pw+'DIMAJU_SALT_2025');
+  const buf=await crypto.subtle.digest('SHA-256',data);
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+async function getStoredHash(){
+  let h=localStorage.getItem('dmj_auth_hash');
+  if(!h){ h=await hashPassword('Dimaju2025!'); localStorage.setItem('dmj_auth_hash',h); }
+  return h;
+}
+
+/* ── LOGIN ── */
+let loginAttempts=0, lockedUntil=0;
+function openLogin(){
+  if(sessionStorage.getItem('dmj_session')==='ok'){ openAdminPanel(); return; }
+  document.getElementById('loginModal').classList.add('open');
+  document.getElementById('loginInput').value='';
+  document.getElementById('loginError').classList.remove('show');
+  setTimeout(()=>document.getElementById('loginInput').focus(),100);
+}
+function closeLogin(){ document.getElementById('loginModal').classList.remove('open'); }
+async function attemptLogin(){
+  if(Date.now()<lockedUntil) return;
+  const input=document.getElementById('loginInput').value;
+  if(!input) return;
+  const inputHash=await hashPassword(input);
+  const storedHash=await getStoredHash();
+  if(inputHash===storedHash){
+    loginAttempts=0;
+    sessionStorage.setItem('dmj_session','ok');
+    closeLogin(); openAdminPanel();
+  } else {
+    loginAttempts++;
+    document.getElementById('loginInput').value='';
+    document.getElementById('loginError').classList.add('show');
+    if(loginAttempts>=5){
+      lockedUntil=Date.now()+30000; loginAttempts=0;
+      document.getElementById('lockoutMsg').classList.add('show');
+      document.getElementById('loginError').classList.remove('show');
+      let t=30;
+      const ti=setInterval(()=>{
+        document.getElementById('lockoutTimer').textContent=--t;
+        if(t<=0){ clearInterval(ti); document.getElementById('lockoutMsg').classList.remove('show'); }
+      },1000);
+    }
+    const box=document.querySelector('.modal-box');
+    box.style.animation='none'; box.offsetHeight; box.style.animation='shake .4s ease';
+  }
+}
+async function changePassword(){
+  const cur=document.getElementById('pwCurrent').value;
+  const nw=document.getElementById('pwNew').value;
+  const conf=document.getElementById('pwConfirm').value;
+  const err=document.getElementById('pwError');
+  const curHash=await hashPassword(cur);
+  const stored=await getStoredHash();
+  if(curHash!==stored){ err.textContent='Contraseña actual incorrecta.'; err.style.display='block'; return; }
+  if(nw.length<8){ err.textContent='Mínimo 8 caracteres.'; err.style.display='block'; return; }
+  if(nw!==conf){ err.textContent='Las contraseñas no coinciden.'; err.style.display='block'; return; }
+  const newHash=await hashPassword(nw);
+  localStorage.setItem('dmj_auth_hash',newHash);
+  err.style.display='none';
+  ['pwCurrent','pwNew','pwConfirm'].forEach(id=>document.getElementById(id).value='');
+  showToast('Contraseña actualizada ✓');
+}
+
+/* ── FIREBASE CLOUD ── */
+let firebaseReady=false;
+let unsubscribe=null;
+
+function setCloudStatus(state){
+  const dot=document.getElementById('cloudDot');
+  const txt=document.getElementById('cloudStatus');
+  dot.className='cloud-dot';
+  if(state==='ok'){ dot.classList.add('ok'); txt.textContent='Conectado'; }
+  else if(state==='err'){ dot.classList.add('err'); txt.textContent='Sin conexión'; }
+  else if(state==='loading'){ dot.classList.add('loading'); txt.textContent='Conectando...'; }
+  else { txt.textContent='Desconectado'; }
+}
+
+function showSync(){
+  const el=document.getElementById('syncIndicator');
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),2500);
+}
+
+window.addEventListener('firebaseReady',()=>{
+  firebaseReady=true;
+  setCloudStatus('loading');
+  // Check if config is still default
+  const isDefault=document.querySelector('script[type="module"]')?.textContent?.includes('TU_API_KEY');
+  if(isDefault){ document.getElementById('configBanner').classList.add('show'); setCloudStatus('err'); return; }
+  subscribeToData();
+});
+
+function subscribeToData(){
+  if(!firebaseReady||!window._db) return;
+  const {onSnapshot,doc}=window._firestore;
+  try{
+    unsubscribe=onSnapshot(doc(window._db,'dimaju','content'),
+      snap=>{
+        setCloudStatus('ok');
+        if(snap.exists()){
+          const d=snap.data();
+          applyData(d);
+          // Update editor if panel is open
+          if(isAdminOpen()) loadEditorValues(d);
+        }
+      },
+      err=>{ console.error(err); setCloudStatus('err'); }
+    );
+  } catch(e){ setCloudStatus('err'); }
+}
+
+async function saveToCloud(d){
+  if(!firebaseReady||!window._db){
+    showToast('Firebase no configurado — guardando local');
+    return false;
+  }
+  const isDefault=document.querySelector('script[type="module"]')?.textContent?.includes('TU_API_KEY');
+  if(isDefault){ showToast('Configura Firebase primero (ver Guía)'); return false; }
+  try{
+    const {doc,setDoc}=window._firestore;
+    await setDoc(doc(window._db,'dimaju','content'),d);
+    showSync();
+    return true;
+  } catch(e){ console.error(e); showToast('Error al guardar en nube'); return false; }
+}
+
+/* ── IMAGE UPLOAD TO FIREBASE STORAGE ── */
+async function uploadImageToStorage(file, productIndex){
+  if(!firebaseReady||!window._storage){
+    // Fallback: use base64 locally
+    return new Promise(resolve=>{
+      const reader=new FileReader();
+      reader.onload=e=>resolve({url:e.target.result, isLocal:true});
+      reader.readAsDataURL(file);
+    });
+  }
+  const isDefault=document.querySelector('script[type="module"]')?.textContent?.includes('TU_API_KEY');
+  if(isDefault){
+    return new Promise(resolve=>{
+      const reader=new FileReader();
+      reader.onload=e=>resolve({url:e.target.result, isLocal:true});
+      reader.readAsDataURL(file);
+    });
+  }
+  const {ref,uploadBytes,getDownloadURL}=window._storageAPI;
+  const ext=file.name.split('.').pop();
+  const path=`products/product-${productIndex}-${Date.now()}.${ext}`;
+  const storageRef=ref(window._storage, path);
+  const snap=await uploadBytes(storageRef, file);
+  const url=await getDownloadURL(snap.ref);
+  return {url, storagePath:path, isLocal:false};
+}
+
+/* ── DATA ── */
+const defaultData={
+  heroLabel:'Nueva Colección 2025',heroLine1:'Moda que',heroLine2:'define quién eres',
+  heroSubtitle:'Prendas diseñadas con precisión, confeccionadas con materiales seleccionados y creadas para quienes definen su propio estilo.',
+  heroCta1:'Ver Colección',heroCta2:'Conocer la marca',
+  marquee:'Moda Colombiana · Fashion Studio · Nueva Colección · Diseño Exclusivo · Hecho en Colombia · DIMAJU 2025',
+  aboutTitle1:'Una marca',aboutTitle2:'con identidad',
+  aboutP1:'DIMAJU nació de la convicción de que la moda colombiana merece un lugar propio en el escenario global. Cada pieza que creamos es el resultado de un proceso riguroso de diseño, selección de materiales y confección artesanal.',
+  aboutP2:'Nuestro estudio trabaja con un enfoque editorial: cada colección cuenta una historia, cada prenda es un capítulo. Creamos moda para personas que entienden que vestirse bien es una forma de comunicación.',
+  stat1N:'100%',stat1L:'Diseño propio',stat2N:'2025',stat2L:'Fundada',
+  stat3N:'Col.',stat3L:'Hecho en Colombia',stat4N:'∞',stat4L:'Estilo propio',
+  colTitle:'Piezas',colItalic:'esenciales',colSub:'Selección exclusiva · Temporada 2025',
+  editLabel:'03 — Editorial',editTitle1:'La moda como',editTitle2:'declaración',
+  editText:'En DIMAJU creemos que cada prenda es una declaración silenciosa. Nuestro proceso creativo parte de la observación del entorno colombiano — sus colores, texturas, ritmos — y los transforma en piezas que hablan por sí solas.',
+  editCta:'Explorar colección',
+  contactTitle1:'Hablemos de',contactTitle2:'tu estilo',
+  contactEmail:'hola@dimaju.com',contactIG:'@dimaju.studio',contactCity:'Colombia',contactHours:'Lun–Vie · 9am–6pm',
+  footerTagline:'Fashion Studio',footerCopy:'© 2025 DIMAJU. Todos los derechos reservados.',
+  products:[
+    {name:'Vestido Noir',cat:'Vestidos',price:'$320.000',badge:'Nuevo',imageUrl:''},
+    {name:'Blazer Dorado',cat:'Blazers',price:'$480.000',badge:'Exclusivo',imageUrl:''},
+    {name:'Pantalón Studio',cat:'Pantalones',price:'$260.000',badge:'',imageUrl:''},
+    {name:'Blusa Editorial',cat:'Blusas',price:'$195.000',badge:'Nuevo',imageUrl:''},
+    {name:'Falda Asimétrica',cat:'Faldas',price:'$280.000',badge:'',imageUrl:''},
+    {name:'Set Minimal',cat:'Conjuntos',price:'$580.000',badge:'Especial',imageUrl:''}
+  ]
+};
+
+function getCurrentData(){
+  try{ const r=localStorage.getItem('dmj_data'); return r?JSON.parse(r):{...defaultData}; }
+  catch(e){ return {...defaultData}; }
+}
+function cacheData(d){ localStorage.setItem('dmj_data',JSON.stringify(d)); }
+
+function applyData(d){
+  const s=(id,v)=>{ const el=document.getElementById(id); if(el) el.textContent=v||''; };
+  s('heroLabel',d.heroLabel);
+  const ht=document.getElementById('heroTitle');
+  if(ht) ht.innerHTML=(d.heroLine1||'')+'<br><em>'+(d.heroLine2||'')+'</em>';
+  s('heroSubtitle',d.heroSubtitle); s('heroCta1',d.heroCta1); s('heroCta2',d.heroCta2);
+  const at=document.getElementById('aboutTitle');
+  if(at) at.innerHTML=(d.aboutTitle1||'')+'<br><em>'+(d.aboutTitle2||'')+'</em>';
+  s('aboutP1',d.aboutP1); s('aboutP2',d.aboutP2);
+  ['stat1N','stat1L','stat2N','stat2L','stat3N','stat3L','stat4N','stat4L'].forEach(k=>s(k,d[k]));
+  const ct=document.getElementById('colTitle');
+  if(ct) ct.innerHTML=(d.colTitle||'')+' <em id="colItalic">'+(d.colItalic||'')+'</em>';
+  s('colSubtitle',d.colSub);
+  s('editLabel',d.editLabel);
+  const et=document.getElementById('editTitle');
+  if(et) et.innerHTML=(d.editTitle1||'')+'<br><em>'+(d.editTitle2||'')+'</em>';
+  s('editText',d.editText); s('editCta',d.editCta);
+  const ctt=document.getElementById('contactTitle');
+  if(ctt) ctt.innerHTML=(d.contactTitle1||'')+' <em>'+(d.contactTitle2||'')+'</em>';
+  s('contactEmail',d.contactEmail); s('contactIG',d.contactIG);
+  s('contactCity',d.contactCity); s('contactHours',d.contactHours);
+  s('footerTagline',d.footerTagline); s('footerCopy',d.footerCopy);
+  if(d.marquee){
+    const items=d.marquee.split('·').map(i=>i.trim()).filter(Boolean);
+    const inner=document.getElementById('marqueeInner');
+    if(inner){
+      const rep=[...items,...items];
+      inner.innerHTML=rep.map(t=>`<span class="marquee-item">${t}</span>`).join('');
+    }
+  }
+  renderProducts(d.products||[]);
+  cacheData(d);
+}
+
+function renderProducts(products){
+  const grid=document.getElementById('collectionGrid');
+  if(!grid) return;
+  grid.innerHTML=products.map((p,i)=>`
+    <div class="product-card">
+      ${p.imageUrl
+        ? `<img class="product-img" src="${p.imageUrl}" alt="${p.name}" loading="lazy">`
+        : `<div class="product-placeholder">D</div>`
+      }
+      <div class="product-overlay"></div>
+      ${p.badge?`<div class="product-badge">${p.badge}</div>`:''}
+      <div class="product-info">
+        <div class="product-name">${p.name||''}</div>
+        <div class="product-cat">${p.cat||''}</div>
+        <div class="product-price">${p.price||''}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ── ADMIN PANEL ── */
+function openAdminPanel(){
+  document.getElementById('adminPanel').classList.add('open');
+  const d=getCurrentData();
+  loadEditorValues(d);
+  if(!firebaseReady) setCloudStatus('err');
+}
+function adminLogout(){ sessionStorage.removeItem('dmj_session'); document.getElementById('adminPanel').classList.remove('open'); }
+function showTab(id,el){
+  document.querySelectorAll('.admin-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.sidebar-item').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if(el) el.classList.add('active');
+}
+function showToast(msg){
+  const t=document.getElementById('saveToast'); t.textContent=msg;
+  t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),3500);
+}
+
+const FIELDS=['heroLabel','heroLine1','heroLine2','heroSubtitle','heroCta1','heroCta2','marquee',
+  'aboutTitle1','aboutTitle2','aboutP1','aboutP2','stat1N','stat1L','stat2N','stat2L','stat3N','stat3L','stat4N','stat4L',
+  'colTitle','colItalic','colSub','editLabel','editTitle1','editTitle2','editText','editCta',
+  'contactTitle1','contactTitle2','contactEmail','contactIG','contactCity','contactHours','footerTagline','footerCopy'];
+
+function loadEditorValues(d){
+  FIELDS.forEach(f=>{ const el=document.getElementById('e-'+f); if(el) el.value=d[f]||''; });
+  renderProductsEditor(d.products||[]);
+}
+
+/* ── PRODUCTS EDITOR ── */
+// In-memory products state during editing session
+let editorProducts=[];
+
+function renderProductsEditor(products){
+  editorProducts=products.map(p=>({...p}));
+  _renderPEditor();
+}
+
+function _renderPEditor(){
+  const cont=document.getElementById('productsEditor');
+  if(!cont) return;
+  cont.innerHTML=editorProducts.map((p,i)=>`
+    <div class="product-editor-card" id="pcard-${i}">
+      <div class="card-num">Producto ${i+1}</div>
+      <button class="delete-card" onclick="deleteProduct(${i})" title="Eliminar">✕</button>
+      <div class="admin-grid-2" style="align-items:start;">
+
+        <!-- LEFT: Image upload -->
+        <div>
+          <div class="admin-label" style="margin-bottom:10px;">Foto del producto</div>
+          <div class="img-upload-area ${p.imageUrl?'has-img':''}" id="imgArea-${i}">
+            ${p.imageUrl?`<img src="${p.imageUrl}" alt="foto">`:''}
+            <div class="img-upload-overlay">
+              <div class="img-upload-icon">📷</div>
+              <div class="img-upload-label">${p.imageUrl?'Cambiar foto':'Subir foto'}</div>
+              <div class="img-upload-hint">JPG, PNG, WEBP</div>
+            </div>
+            ${p.imageUrl?`<button class="img-remove-btn" onclick="removeImage(event,${i})">✕</button>`:''}
+            <input type="file" accept="image/*" onchange="handleImageUpload(event,${i})" title="Subir foto">
+            <div class="upload-progress" id="uprog-${i}"></div>
+          </div>
+          ${p.imageUrl?`<div style="font-size:8px;letter-spacing:2px;color:#4ade80;margin-top:6px;">✓ Foto cargada</div>`:'<div style="font-size:8px;letter-spacing:2px;color:var(--gray-text);margin-top:6px;">Sin foto · se muestra monograma D</div>'}
+        </div>
+
+        <!-- RIGHT: Fields -->
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <div class="admin-field-group" style="margin:0;">
+            <div class="admin-label">Nombre</div>
+            <input class="admin-input" value="${p.name||''}" oninput="updateProduct(${i},'name',this.value)">
+          </div>
+          <div class="admin-field-group" style="margin:0;">
+            <div class="admin-label">Categoría</div>
+            <input class="admin-input" value="${p.cat||''}" oninput="updateProduct(${i},'cat',this.value)">
+          </div>
+          <div class="admin-field-group" style="margin:0;">
+            <div class="admin-label">Precio</div>
+            <input class="admin-input" value="${p.price||''}" oninput="updateProduct(${i},'price',this.value)">
+          </div>
+          <div class="admin-field-group" style="margin:0;">
+            <div class="admin-label">Badge (ej: Nuevo, Exclusivo)</div>
+            <input class="admin-input" value="${p.badge||''}" oninput="updateProduct(${i},'badge',this.value)">
+          </div>
+        </div>
+
+      </div>
+    </div>
+  `).join('');
+}
+
+function updateProduct(i,field,val){
+  if(editorProducts[i]) editorProducts[i][field]=val;
+}
+
+async function handleImageUpload(event, i){
+  const file=event.target.files[0];
+  if(!file) return;
+  // Validate
+  if(file.size>10*1024*1024){ showToast('Imagen muy grande (máx 10MB)'); return; }
+  // Show progress
+  const prog=document.getElementById('uprog-'+i);
+  if(prog){ prog.style.width='30%'; }
+  showToast('Subiendo foto...');
+  try{
+    const result=await uploadImageToStorage(file, i);
+    if(editorProducts[i]){
+      editorProducts[i].imageUrl=result.url;
+      if(result.storagePath) editorProducts[i].storagePath=result.storagePath;
+    }
+    if(prog) prog.style.width='100%';
+    setTimeout(()=>{ if(prog) prog.style.width='0'; _renderPEditor(); showToast(result.isLocal?'Foto cargada (local — configura Firebase para nube)':'Foto subida a la nube ✓'); },400);
+  } catch(e){
+    console.error(e);
+    if(prog) prog.style.width='0';
+    showToast('Error al subir la foto');
+  }
+}
+
+function removeImage(event, i){
+  event.stopPropagation();
+  if(editorProducts[i]){ editorProducts[i].imageUrl=''; editorProducts[i].storagePath=''; }
+  _renderPEditor();
+}
+
+function addProduct(){
+  editorProducts.push({name:'Nueva Prenda',cat:'Categoría',price:'$0',badge:'',imageUrl:''});
+  _renderPEditor();
+}
+
+function deleteProduct(i){
+  editorProducts.splice(i,1);
+  _renderPEditor();
+  // Preview update
+  renderProducts(editorProducts);
+}
+
+async function saveAllChanges(){
+  const d=getCurrentData();
+  FIELDS.forEach(f=>{ const el=document.getElementById('e-'+f); if(el) d[f]=el.value; });
+  d.products=editorProducts.map(p=>({...p}));
+  applyData(d);
+  const cloudOk=await saveToCloud(d);
+  if(cloudOk) showToast('☁ Guardado en la nube ✓');
+  else showToast('Guardado localmente ✓');
+}
+
+/* ── CURSOR ── */
+const cursorEl=document.getElementById('cursor');
+const cursorRing=document.getElementById('cursorRing');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{ mx=e.clientX; my=e.clientY; cursorEl.style.left=mx+'px'; cursorEl.style.top=my+'px'; });
+(function ani(){ rx+=(mx-rx)*.12; ry+=(my-ry)*.12; cursorRing.style.left=rx+'px'; cursorRing.style.top=ry+'px'; requestAnimationFrame(ani); })();
+document.querySelectorAll('a,button,.product-card,.sidebar-item,.img-upload-area').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{ cursorEl.classList.add('hov'); cursorRing.classList.add('hov'); });
+  el.addEventListener('mouseleave',()=>{ cursorEl.classList.remove('hov'); cursorRing.classList.remove('hov'); });
+});
+
+/* ── NAV SCROLL ── */
+window.addEventListener('scroll',()=>document.getElementById('navbar').classList.toggle('scrolled',window.scrollY>60));
+
+/* ── LOADER ── */
+window.addEventListener('load',()=>setTimeout(()=>document.getElementById('loader').classList.add('hide'),2200));
+
+/* ── CONTACT FORM ── */
+function handleContactForm(e){
+  e.preventDefault();
+  const btn=e.target.querySelector('button');
+  btn.textContent='¡Mensaje enviado!'; btn.style.background='#2a6b3c'; btn.style.color='#fff';
+  setTimeout(()=>{ btn.textContent='Enviar mensaje'; btn.style.background=''; btn.style.color=''; e.target.reset(); },3000);
+}
+
+/* ── SHAKE CSS ── */
+const ss=document.createElement('style');
+ss.textContent='@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}';
+document.head.appendChild(ss);
+
+/* ── INIT ── */
+document.addEventListener('DOMContentLoaded',()=>{
+  const d=getCurrentData();
+  applyData(d);
+  document.getElementById('loginModal').addEventListener('click',e=>{ if(e.target===document.getElementById('loginModal')) closeLogin(); });
+  // If firebase loaded before DOM
+  if(window._firebaseReady) window.dispatchEvent(new Event('firebaseReady'));
+});
+</script>
+</body>
+</html>
